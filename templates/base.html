@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Кулинарная школа{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="header">
+    <div class="container">
+      <a href="{{ url_for('main.index') }}" class="logo">🍳 Кулинарная школа</a>
+      <nav>
+        <a href="{{ url_for('recipes.catalog') }}">Рецепты</a>
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('main.cabinet') }}">Личный кабинет</a>
+          {% if current_user.has_role('employee', 'admin') %}
+            <a href="{{ url_for('recipes.create') }}">+ Рецепт</a>
+          {% endif %}
+          {% if current_user.has_role('admin') %}
+            <a href="{{ url_for('admin.dashboard') }}">Админ</a>
+          {% endif %}
+          <a href="{{ url_for('auth.logout') }}">Выход ({{ current_user.username }})</a>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}">Вход</a>
+          <a href="{{ url_for('auth.register') }}">Регистрация</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container">Защищённая ИС «Кулинарная школа» · Курсовая работа ТиМП · 2026</div>
+  </footer>
+</body>
+</html>

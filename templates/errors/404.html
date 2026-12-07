@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}404{% endblock %}
+{% block content %}
+<div class="card"><h1>404 — Страница не найдена</h1>
+<a class="btn" href="{{ url_for('main.index') }}">На главную</a></div>
+{% endblock %}

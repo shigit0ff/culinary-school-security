@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Личный кабинет{% endblock %}
+{% block content %}
+<h1>Личный кабинет — {{ current_user.full_name }}</h1>
+<p>Роль: <strong>{{ current_user.role }}</strong></p>
+
+<h2>Мои бронирования</h2>
+{% if bookings %}
+<table>
+  <tr><th>ID</th><th>Стол</th><th>Дата</th><th>Статус</th><th></th></tr>
+  {% for b in bookings %}
+  <tr>
+    <td>{{ b.id }}</td>
+    <td>№{{ b.station.station_number if b.station else b.station_id }}</td>
+    <td>{{ b.booking_date.strftime('%d.%m.%Y %H:%M') }}</td>
+    <td>{{ b.status }}</td>
+    <td>
+      {% if b.status == 'confirmed' %}
+      <form method="post" action="{{ url_for('bookings.cancel', booking_id=b.id) }}" style="display:inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-secondary" type="submit">Отменить</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>Нет бронирований. <a href="{{ url_for('bookings.create') }}">Забронировать</a></p>
+{% endif %}
+
+<h2>Мои сертификаты</h2>
+{% if certificates %}
+<table>
+  <tr><th>Код</th><th>Курс</th><th>Активирован</th></tr>
+  {% for c in certificates %}
+  <tr>
+    <td>{{ c.code }}</td>
+    <td>{{ c.course_name }}</td>
+    <td>{{ 'Да' if c.is_activated else 'Нет' }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>Сертификатов пока нет.</p>
+{% endif %}
+
+<h2>Активировать промокод</h2>
+<form method="post" action="{{ url_for('main.activate_promo') }}" class="card" style="max-width:400px">
+  {{ promo_form.hidden_tag() }}
+  <div class="form-group">{{ promo_form.code.label }}{{ promo_form.code() }}</div>
+  <button class="btn" type="submit">Активировать</button>
+</form>
+
+<h2>Активировать подарочный сертификат</h2>
+<form method="post" action="{{ url_for('main.activate_gift') }}" class="card" style="max-width:400px">
+  {{ gift_form.hidden_tag() }}
+  <div class="form-group">{{ gift_form.code.label }}{{ gift_form.code() }}</div>
+  <button class="btn" type="submit">Активировать</button>
+</form>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Регистрация{% endblock %}
+{% block content %}
+<div class="card" style="max-width:480px;margin:0 auto">
+  <h1>Регистрация</h1>
+  <form method="post">
+    {{ form.hidden_tag() }}
+    {% for field in [form.username, form.email, form.full_name, form.phone, form.password, form.password2] %}
+    <div class="form-group">
+      {{ field.label }}
+      {{ field() }}
+      {% for e in field.errors %}<small style="color:red">{{ e }}</small>{% endfor %}
+    </div>
+    {% endfor %}
+    <button type="submit" class="btn">Зарегистрироваться</button>
+  </form>
+</div>
+{% endblock %}

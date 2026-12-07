@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Админ-панель{% endblock %}
+{% block content %}
+<h1>Админ-панель</h1>
+<div class="grid">
+  <div class="card"><strong>Пользователи</strong><br>{{ stats.users }}</div>
+  <div class="card"><strong>Рецепты</strong><br>{{ stats.recipes }}</div>
+  <div class="card"><strong>Бронирования</strong><br>{{ stats.bookings }}</div>
+  <div class="card"><strong>Промокоды</strong><br>{{ stats.promos }}</div>
+  <div class="card"><strong>Подарочные</strong><br>{{ stats.gifts }}</div>
+  <div class="card"><strong>Записи аудита</strong><br>{{ stats.logs }}</div>
+</div>
+<p>
+  <a class="btn" href="{{ url_for('admin.users') }}">Пользователи</a>
+  <a class="btn btn-secondary" href="{{ url_for('admin.logs') }}">Журнал аудита</a>
+</p>
+<h2>Последние события</h2>
+<table>
+  <tr><th>Время</th><th>User</th><th>Действие</th><th>Объект</th><th>IP</th></tr>
+  {% for l in logs %}
+  <tr>
+    <td>{{ l.created_at.strftime('%d.%m %H:%M') }}</td>
+    <td>{{ l.user_id or '—' }}</td>
+    <td>{{ l.action }}</td>
+    <td>{{ l.object_type or '' }} {{ l.object_id or '' }}</td>
+    <td>{{ l.ip_address or '—' }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

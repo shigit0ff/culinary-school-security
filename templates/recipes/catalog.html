@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Каталог рецептов{% endblock %}
+{% block content %}
+<h1>Каталог рецептов</h1>
+<div class="grid">
+  {% for r in recipes %}
+  <div class="card">
+    <h3><a href="{{ url_for('recipes.detail', recipe_id=r.id) }}">{{ r.title }}</a></h3>
+    <p>{{ (r.description or '')[:100] }}…</p>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

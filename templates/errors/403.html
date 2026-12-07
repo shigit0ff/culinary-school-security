@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}403{% endblock %}
+{% block content %}
+<div class="card"><h1>403 — Доступ запрещён</h1><p>У вас недостаточно прав для этого действия. Событие записано в журнал аудита.</p>
+<a class="btn" href="{{ url_for('main.index') }}">На главную</a></div>
+{% endblock %}

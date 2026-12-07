@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Главная — Кулинарная школа{% endblock %}
+{% block content %}
+<h1>Добро пожаловать в Кулинарную школу</h1>
+<p>Рецепты, бронирование рабочих мест, сертификаты и промокоды — в одной защищённой системе.</p>
+
+{% if not current_user.is_authenticated %}
+  <p style="margin:16px 0">
+    <a class="btn" href="{{ url_for('auth.register') }}">Зарегистрироваться</a>
+    <a class="btn btn-secondary" href="{{ url_for('auth.login') }}">Войти</a>
+  </p>
+{% else %}
+  <p style="margin:16px 0">
+    <a class="btn" href="{{ url_for('bookings.create') }}">Забронировать стол</a>
+    <a class="btn btn-secondary" href="{{ url_for('main.cabinet') }}">Личный кабинет</a>
+  </p>
+{% endif %}
+
+<h2>Последние рецепты</h2>
+<div class="grid">
+  {% for r in recipes %}
+  <div class="card">
+    <h3><a href="{{ url_for('recipes.detail', recipe_id=r.id) }}">{{ r.title }}</a></h3>
+    <p>{{ r.description[:120] if r.description else '' }}…</p>
+    <small>{{ r.cook_time_min or '—' }} мин</small>
+  </div>
+  {% else %}
+  <p>Рецептов пока нет. Запустите seed.py</p>
+  {% endfor %}
+</div>
+{% endblock %}
