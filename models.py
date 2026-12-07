@@ -1,0 +1,158 @@
+"""Модели данных PostgreSQL через Flask-SQLAlchemy (параметризованные запросы → защита от SQL-инъекций)."""
+from datetime import datetime
+from flask_sqlalchemy import SQLAlchemy
+from flask_login import UserMixin
+from werkzeug.security import generate_password_hash, check_password_hash
+
+db = SQLAlchemy()
+
+
+class User(UserMixin, db.Model):
+    __tablename__ = "users"
+
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(64), unique=True, nullable=False, index=True)
+    password_hash = db.Column(db.String(255), nullable=False)
+    email = db.Column(db.String(255), unique=True, nullable=False)
+    phone_encrypted = db.Column(db.LargeBinary)  # Fernet ciphertext
+    full_name = db.Column(db.String(255), nullable=False)
+    role = db.Column(db.String(20), nullable=False, default="client")  # guest/client/employee/admin
+    is_active = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    recipes = db.relationship("Recipe", backref="author", lazy="dynamic")
+    bookings = db.relationship("Booking", backref="client", lazy="dynamic")
+    certificates = db.relationship("Certificate", backref="buyer", lazy="dynamic")
+
+    def set_password(self, password: str) -> None:
+        """Хеширование пароля с солью (pbkdf2:sha256 / совместимо с bcrypt-подобным API)."""
+        self.password_hash = generate_password_hash(password, method="pbkdf2:sha256", salt_length=16)
+
+    def check_password(self, password: str) -> bool:
+        return check_password_hash(self.password_hash, password)
+
+    def has_role(self, *roles) -> bool:
+        return self.role in roles
+
+    def __repr__(self):
+        return f"<User {self.username} ({self.role})>"
+
+
+class Recipe(db.Model):
+    __tablename__ = "recipes"
+
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(200), nullable=False, index=True)
+    description = db.Column(db.Text)
+    ingredients = db.Column(db.Text)
+    cook_time_min = db.Column(db.Integer)
+    author_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    is_published = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def __repr__(self):
+        return f"<Recipe {self.title}>"
+
+
+class Workstation(db.Model):
+    __tablename__ = "workstations"
+
+    id = db.Column(db.Integer, primary_key=True)
+    station_number = db.Column(db.Integer, unique=True, nullable=False)
+    capacity = db.Column(db.Integer, default=1)
+    is_active = db.Column(db.Boolean, default=True)
+
+    bookings = db.relationship("Booking", backref="station", lazy="dynamic")
+
+    def __repr__(self):
+        return f"<Workstation #{self.station_number}>"
+
+
+class Booking(db.Model):
+    __tablename__ = "bookings"
+
+    id = db.Column(db.Integer, primary_key=True)
+    client_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    station_id = db.Column(db.Integer, db.ForeignKey("workstations.id"), nullable=False)
+    booking_date = db.Column(db.DateTime, nullable=False, index=True)
+    status = db.Column(db.String(20), default="confirmed")  # confirmed / cancelled / completed
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def __repr__(self):
+        return f"<Booking {self.id} station={self.station_id}>"
+
+
+class Certificate(db.Model):
+    __tablename__ = "certificates"
+
+    id = db.Column(db.Integer, primary_key=True)
+    code = db.Column(db.String(32), unique=True, nullable=False, index=True)
+    buyer_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    course_name = db.Column(db.String(200), nullable=False)
+    is_activated = db.Column(db.Boolean, default=False)
+    activation_date = db.Column(db.DateTime)
+    price = db.Column(db.Numeric(10, 2), default=0)
+    issued_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def __repr__(self):
+        return f"<Certificate {self.code}>"
+
+
+class PromoCode(db.Model):
+    __tablename__ = "promo_codes"
+
+    id = db.Column(db.Integer, primary_key=True)
+    code = db.Column(db.String(32), unique=True, nullable=False, index=True)
+    discount_percent = db.Column(db.Integer, default=10)
+    max_uses = db.Column(db.Integer, default=1)
+    current_uses = db.Column(db.Integer, default=0)
+    is_active = db.Column(db.Boolean, default=True)
+    valid_from = db.Column(db.DateTime, default=datetime.utcnow)
+    valid_to = db.Column(db.DateTime)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def is_valid(self) -> bool:
+        now = datetime.utcnow()
+        if not self.is_active:
+            return False
+        if self.current_uses >= self.max_uses:
+            return False
+        if self.valid_to and now > self.valid_to:
+            return False
+        return True
+
+    def __repr__(self):
+        return f"<PromoCode {self.code}>"
+
+
+class GiftCertificate(db.Model):
+    __tablename__ = "gift_certificates"
+
+    id = db.Column(db.Integer, primary_key=True)
+    code = db.Column(db.String(32), unique=True, nullable=False, index=True)
+    amount = db.Column(db.Numeric(10, 2), nullable=False)
+    is_activated = db.Column(db.Boolean, default=False)
+    activated_by = db.Column(db.Integer, db.ForeignKey("users.id"))
+    activated_at = db.Column(db.DateTime)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def __repr__(self):
+        return f"<GiftCertificate {self.code}>"
+
+
+class AuditLog(db.Model):
+    __tablename__ = "audit_logs"
+
+    id = db.Column(db.BigInteger, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    action = db.Column(db.String(64), nullable=False)
+    object_type = db.Column(db.String(64))
+    object_id = db.Column(db.Integer)
+    ip_address = db.Column(db.String(45))
+    details = db.Column(db.JSON)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, index=True)
+
+    user = db.relationship("User", backref="audit_logs")
+
+    def __repr__(self):
+        return f"<AuditLog {self.action} by {self.user_id}>"
