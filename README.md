@@ -73,7 +73,7 @@ python export_csv.py
 recipes.csv
 bookings.csv
 promos.csv
-Их нужно загрузить в [Yandex DataLens](https://datalens.yandex.cloud/) через «Загрузка файлов».
+https://datalens.ru/workbooks/wft0eqhx383oe
 
 ## Проверка защиты (этап 4)
 SQL-инъекция — в поиск/формы ввести ' OR 1=1 -- → ORM параметризует, данные не утекают.
