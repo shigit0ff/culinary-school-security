@@ -1,10 +1,22 @@
 """Модели данных PostgreSQL через Flask-SQLAlchemy (параметризованные запросы → защита от SQL-инъекций)."""
 from datetime import datetime
+
+from flask import current_app
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import UserMixin
-from werkzeug.security import generate_password_hash, check_password_hash
+from cryptography.fernet import Fernet
+from argon2 import PasswordHasher
+from argon2.exceptions import VerifyMismatchError
 
 db = SQLAlchemy()
+
+# Argon2 — современный алгоритм хеширования паролей (рекомендация OWASP).
+_password_hasher = PasswordHasher()
+
+
+def _get_fernet() -> Fernet:
+    """Симметричное шифрование полей (телефон) — ключ из .env, НЕ в коде."""
+    return Fernet(current_app.config["FIELD_ENCRYPTION_KEY"].encode())
 
 
 class User(UserMixin, db.Model):
@@ -16,7 +28,7 @@ class User(UserMixin, db.Model):
     email = db.Column(db.String(255), unique=True, nullable=False)
     phone_encrypted = db.Column(db.LargeBinary)  # Fernet ciphertext
     full_name = db.Column(db.String(255), nullable=False)
-    role = db.Column(db.String(20), nullable=False, default="client")  # guest/client/employee/admin
+    role = db.Column(db.String(20), nullable=False, default="client")  # client/employee/admin
     is_active = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
@@ -24,12 +36,29 @@ class User(UserMixin, db.Model):
     bookings = db.relationship("Booking", backref="client", lazy="dynamic")
     certificates = db.relationship("Certificate", backref="buyer", lazy="dynamic")
 
+    # ---------- Аутентификация: Argon2 (хеш + соль + memory-hard) ----------
     def set_password(self, password: str) -> None:
-        """Хеширование пароля с солью (pbkdf2:sha256 / совместимо с bcrypt-подобным API)."""
-        self.password_hash = generate_password_hash(password, method="pbkdf2:sha256", salt_length=16)
+        """Хеширование пароля алгоритмом Argon2id."""
+        self.password_hash = _password_hasher.hash(password)
 
     def check_password(self, password: str) -> bool:
-        return check_password_hash(self.password_hash, password)
+        try:
+            return _password_hasher.verify(self.password_hash, password)
+        except VerifyMismatchError:
+            return False
+        except Exception:
+            return False
+
+    # ---------- Шифрование персональных данных "на лету" (Fernet/AES-128) ----------
+    def set_phone(self, plain_phone: str) -> None:
+        """Шифрование телефона перед сохранением в БД."""
+        self.phone_encrypted = _get_fernet().encrypt(plain_phone.encode())
+
+    def get_phone(self) -> str | None:
+        """Расшифровка телефона при чтении."""
+        if not self.phone_encrypted:
+            return None
+        return _get_fernet().decrypt(self.phone_encrypted).decode()
 
     def has_role(self, *roles) -> bool:
         return self.role in roles

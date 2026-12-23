@@ -1,6 +1,9 @@
 from flask_wtf import FlaskForm
-from wtforms import StringField, PasswordField, TextAreaField, IntegerField, DateTimeLocalField, SelectField, DecimalField
-from wtforms.validators import DataRequired, Email, Length, EqualTo, Optional, NumberRange
+from wtforms import (BooleanField, DateTimeLocalField, DecimalField,
+                     IntegerField, PasswordField, SelectField, StringField,
+                     TextAreaField)
+from wtforms.validators import (DataRequired, Email, EqualTo, Length,
+                                NumberRange, Optional, Regexp)
 
 
 class LoginForm(FlaskForm):
@@ -12,7 +15,11 @@ class RegisterForm(FlaskForm):
     username = StringField("Логин", validators=[DataRequired(), Length(3, 64)])
     email = StringField("Email", validators=[DataRequired(), Email()])
     full_name = StringField("ФИО", validators=[DataRequired(), Length(2, 255)])
-    phone = StringField("Телефон", validators=[Optional(), Length(0, 20)])
+    phone = StringField("Телефон", validators=[
+        Optional(),
+        Regexp(r"^\+?[0-9\s\-\(\)]{7,20}$",
+               message="Телефон: 7–20 символов (цифры, +, -, пробелы, скобки)")
+    ])
     password = PasswordField("Пароль", validators=[DataRequired(), Length(8, 128)])
     password2 = PasswordField("Повтор пароля", validators=[DataRequired(), EqualTo("password")])
 
@@ -35,3 +42,24 @@ class PromoActivateForm(FlaskForm):
 
 class GiftActivateForm(FlaskForm):
     code = StringField("Код подарочного сертификата", validators=[DataRequired(), Length(4, 32)])
+
+
+class ChangePasswordForm(FlaskForm):
+    """Смена пароля самим пользователем (личный кабинет)."""
+    old_password = PasswordField("Текущий пароль", validators=[DataRequired()])
+    new_password = PasswordField("Новый пароль", validators=[DataRequired(), Length(8, 128)])
+    new_password2 = PasswordField("Повтор нового пароля",
+                                  validators=[DataRequired(), EqualTo("new_password")])
+
+
+class AdminUserForm(FlaskForm):
+    """Редактирование пользователя администратором."""
+    role = SelectField("Роль", choices=[("client", "Клиент"), ("employee", "Сотрудник"),
+                                        ("admin", "Администратор")],
+                       validators=[DataRequired()])
+    is_active = BooleanField("Активен", default=True)
+
+
+class AdminResetPasswordForm(FlaskForm):
+    """Сброс пароля пользователю администратором."""
+    new_password = PasswordField("Новый пароль", validators=[DataRequired(), Length(8, 128)])

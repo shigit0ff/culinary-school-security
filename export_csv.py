@@ -23,21 +23,34 @@ def export_table(query, filename, headers, row_mapper):
     print(f"✓ {path}")
 
 
+
 with app.app_context():
+
     # 1. Рецепты
     export_table(
         Recipe.query.limit(50).all(),
         "recipes.csv",
-        ["id", "title", "cook_time_min", "difficulty", "author_id"],
-        lambda r: [r.id, r.title, r.cook_time_min, r.difficulty, r.author_id],
+        ["id", "title", "cook_time_min", "author_id"],
+        lambda r: [
+            r.id,
+            r.title,
+            r.cook_time_min,
+            r.author_id
+        ],
     )
 
-    # 2. Бронирования (для динамики)
+    # 2. Бронирования
     export_table(
         Booking.query.all(),
         "bookings.csv",
         ["id", "client_id", "station_id", "booking_date", "status"],
-        lambda b: [b.id, b.client_id, b.station_id, b.booking_date, b.status],
+        lambda b: [
+            b.id,
+            b.client_id,
+            b.station_id,
+            b.booking_date,
+            b.status
+        ],
     )
 
     # 3. Промокоды
@@ -45,7 +58,13 @@ with app.app_context():
         PromoCode.query.all(),
         "promos.csv",
         ["id", "code", "discount_percent", "max_uses", "current_uses"],
-        lambda p: [p.id, p.code, p.discount_percent, p.max_uses, p.current_uses],
+        lambda p: [
+            p.id,
+            p.code,
+            p.discount_percent,
+            p.max_uses,
+            p.current_uses
+        ],
     )
 
-print("\nГотово! Папка csv_export/ создана. Загружай CSV в DataLens.")
+print("\nГотово! Папка csv_export создана.")

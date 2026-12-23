@@ -1,9 +1,11 @@
+from urllib.parse import urlparse
+
 from flask import Blueprint, render_template, redirect, url_for, flash, request
 from flask_login import login_user, logout_user, login_required, current_user
 
 from models import db, User
-from forms import LoginForm, RegisterForm
-from security import encrypt_phone, log_action
+from forms import LoginForm, RegisterForm, ChangePasswordForm
+from security import log_action
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
 
@@ -29,7 +31,7 @@ def register():
         )
         user.set_password(form.password.data)
         if form.phone.data:
-            user.phone_encrypted = encrypt_phone(form.phone.data.strip())
+            user.set_phone(form.phone.data.strip())
 
         db.session.add(user)
         db.session.commit()
@@ -72,3 +74,20 @@ def logout():
     logout_user()
     flash("Вы вышли из системы", "info")
     return redirect(url_for("main.index"))
+
+
+@auth_bp.route("/change-password", methods=["GET", "POST"])
+@login_required
+def change_password():
+    form = ChangePasswordForm()
+    if form.validate_on_submit():
+        if not current_user.check_password(form.old_password.data):
+            log_action("change_password_failed", "user", current_user.id)
+            flash("Неверный текущий пароль", "danger")
+        else:
+            current_user.set_password(form.new_password.data)
+            db.session.commit()
+            log_action("change_password", "user", current_user.id)
+            flash("Пароль успешно изменён", "success")
+            return redirect(url_for("main.cabinet"))
+    return render_template("auth/change_password.html", form=form)

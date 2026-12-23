@@ -18,7 +18,7 @@ from models import (
     db, User, Recipe, Workstation, Booking,
     Certificate, PromoCode, GiftCertificate, AuditLog
 )
-from security import encrypt_phone
+from security import log_action
 
 fake = Faker("ru_RU")
 app = create_app()
@@ -37,15 +37,15 @@ def seed():
         # --- Пользователи ---
         admin = User(username="admin", email="admin@culinary.local", full_name="Администратор Системы", role="admin")
         admin.set_password("Admin123!")
-        admin.phone_encrypted = encrypt_phone("+79001234567")
+        admin.set_phone("+79001234567")
 
         employee = User(username="chef", email="chef@culinary.local", full_name="Иван Поваров", role="employee")
         employee.set_password("Chef123!")
-        employee.phone_encrypted = encrypt_phone("+79007654321")
+        employee.set_phone("+79007654321")
 
         client = User(username="client", email="client@culinary.local", full_name="Мария Ученикова", role="client")
         client.set_password("Client123!")
-        client.phone_encrypted = encrypt_phone("+79001112233")
+        client.set_phone("+79001112233")
 
         db.session.add_all([admin, employee, client])
         db.session.commit()
@@ -62,7 +62,7 @@ def seed():
             )
             u.set_password("Password1!")
             if random.random() > 0.3:
-                u.phone_encrypted = encrypt_phone(fake.phone_number())
+                u.set_phone(fake.phone_number())
             clients.append(u)
         db.session.add_all(clients)
         db.session.commit()
