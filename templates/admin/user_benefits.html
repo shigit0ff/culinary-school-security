@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}Управление сертификатами пользователя{% endblock %}
+
+{% block content %}
+
+<h1>Управление бонусами пользователя</h1>
+
+<p>
+    Пользователь: <strong>{{ user.full_name }}</strong>
+    ({{ user.username }})
+</p>
+
+<p>
+    <a href="{{ url_for('admin.users') }}">← Назад к пользователям</a>
+</p>
+
+<hr>
+
+<h2>Активированные промокоды</h2>
+
+{% if promo_redemptions %}
+<table>
+    <tr>
+        <th>Код</th>
+        <th>Скидка</th>
+        <th>Дата активации</th>
+        <th>Действие</th>
+    </tr>
+
+    {% for redemption in promo_redemptions %}
+    <tr>
+        <td>{{ redemption.promo.code }}</td>
+        <td>{{ redemption.promo.discount_percent }}%</td>
+        <td>{{ redemption.redeemed_at.strftime('%d.%m.%Y %H:%M') }}</td>
+        <td>
+            <form method="POST"
+                  action="{{ url_for('admin.cancel_user_promo',
+                  user_id=user.id,
+                  redemption_id=redemption.id) }}"
+                  onsubmit="return confirm('Отменить этот промокод?')">
+
+                <input type="hidden" name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <button class="btn btn-danger" type="submit">
+                    Отменить
+                </button>
+            </form>
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+{% else %}
+<p>Активированных промокодов нет.</p>
+{% endif %}
+
+<hr>
+
+<h2>Подарочные сертификаты</h2>
+
+{% if gift_certificates %}
+<table>
+    <tr>
+        <th>Код</th>
+        <th>Номинал</th>
+        <th>Дата активации</th>
+        <th>Действие</th>
+    </tr>
+
+    {% for gift in gift_certificates %}
+    <tr>
+        <td>{{ gift.code }}</td>
+        <td>{{ gift.amount }} ₽</td>
+        <td>
+            {{ gift.activated_at.strftime('%d.%m.%Y %H:%M')
+               if gift.activated_at else '—' }}
+        </td>
+        <td>
+            <form method="POST"
+                  action="{{ url_for('admin.cancel_user_gift',
+                  user_id=user.id, gift_id=gift.id) }}"
+                  onsubmit="return confirm('Отменить сертификат?')">
+
+                <input type="hidden" name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <button class="btn btn-danger" type="submit">
+                    Отменить
+                </button>
+            </form>
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+{% else %}
+<p>Активированных подарочных сертификатов нет.</p>
+{% endif %}
+
+<hr>
+
+<h2>Сертификаты на курсы</h2>
+
+{% if certificates %}
+<table>
+    <tr>
+        <th>Код</th>
+        <th>Курс</th>
+        <th>Статус</th>
+        <th>Действие</th>
+    </tr>
+
+    {% for certificate in certificates %}
+    <tr>
+        <td>{{ certificate.code }}</td>
+        <td>{{ certificate.course_name }}</td>
+        <td>
+            {{ 'Активирован' if certificate.is_activated else 'Не активирован' }}
+        </td>
+        <td>
+            {% if certificate.is_activated %}
+            <form method="POST"
+                  action="{{ url_for('admin.cancel_user_certificate',
+                  user_id=user.id,
+                  certificate_id=certificate.id) }}"
+                  onsubmit="return confirm('Отменить сертификат?')">
+
+                <input type="hidden" name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <button class="btn btn-danger" type="submit">
+                    Отменить
+                </button>
+            </form>
+            {% endif %}
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+{% else %}
+<p>Сертификатов нет.</p>
+{% endif %}
+
+{% endblock %}

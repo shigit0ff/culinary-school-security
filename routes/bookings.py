@@ -32,7 +32,11 @@ def create():
         })
         flash("Бронирование создано", "success")
         return redirect(url_for("main.cabinet"))
-    return render_template("bookings/create.html", form=form)
+
+    # <-- НОВОЕ: минимальная дата для календаря (прошлые даты недоступны)
+    min_date = datetime.now().strftime("%Y-%m-%dT%H:%M")
+
+    return render_template("bookings/create.html", form=form, min_date=min_date)
 
 
 @bookings_bp.route("/<int:booking_id>/cancel", methods=["POST"])

@@ -1,4 +1,4 @@
-"""Модели данных PostgreSQL через Flask-SQLAlchemy (параметризованные запросы → защита от SQL-инъекций)."""
+
 from datetime import datetime
 
 from flask import current_app
@@ -10,13 +10,15 @@ from argon2.exceptions import VerifyMismatchError
 
 db = SQLAlchemy()
 
-# Argon2 — современный алгоритм хеширования паролей (рекомендация OWASP).
+# Argon2 — алгоритм хеширования паролей.
 _password_hasher = PasswordHasher()
 
 
 def _get_fernet() -> Fernet:
-    """Симметричное шифрование полей (телефон) — ключ из .env, НЕ в коде."""
-    return Fernet(current_app.config["FIELD_ENCRYPTION_KEY"].encode())
+    """Получение ключа шифрования из конфигурации."""
+    return Fernet(
+        current_app.config["FIELD_ENCRYPTION_KEY"].encode()
+    )
 
 
 class User(UserMixin, db.Model):
@@ -26,9 +28,9 @@ class User(UserMixin, db.Model):
     username = db.Column(db.String(64), unique=True, nullable=False, index=True)
     password_hash = db.Column(db.String(255), nullable=False)
     email = db.Column(db.String(255), unique=True, nullable=False)
-    phone_encrypted = db.Column(db.LargeBinary)  # Fernet ciphertext
+    phone_encrypted = db.Column(db.LargeBinary)
     full_name = db.Column(db.String(255), nullable=False)
-    role = db.Column(db.String(20), nullable=False, default="client")  # client/employee/admin
+    role = db.Column(db.String(20), nullable=False, default="client")
     is_active = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
@@ -36,9 +38,7 @@ class User(UserMixin, db.Model):
     bookings = db.relationship("Booking", backref="client", lazy="dynamic")
     certificates = db.relationship("Certificate", backref="buyer", lazy="dynamic")
 
-    # ---------- Аутентификация: Argon2 (хеш + соль + memory-hard) ----------
     def set_password(self, password: str) -> None:
-        """Хеширование пароля алгоритмом Argon2id."""
         self.password_hash = _password_hasher.hash(password)
 
     def check_password(self, password: str) -> bool:
@@ -49,13 +49,10 @@ class User(UserMixin, db.Model):
         except Exception:
             return False
 
-    # ---------- Шифрование персональных данных "на лету" (Fernet/AES-128) ----------
     def set_phone(self, plain_phone: str) -> None:
-        """Шифрование телефона перед сохранением в БД."""
         self.phone_encrypted = _get_fernet().encrypt(plain_phone.encode())
 
     def get_phone(self) -> str | None:
-        """Расшифровка телефона при чтении."""
         if not self.phone_encrypted:
             return None
         return _get_fernet().decrypt(self.phone_encrypted).decode()
@@ -104,7 +101,7 @@ class Booking(db.Model):
     client_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     station_id = db.Column(db.Integer, db.ForeignKey("workstations.id"), nullable=False)
     booking_date = db.Column(db.DateTime, nullable=False, index=True)
-    status = db.Column(db.String(20), default="confirmed")  # confirmed / cancelled / completed
+    status = db.Column(db.String(20), default="confirmed")
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     def __repr__(self):
@@ -141,13 +138,21 @@ class PromoCode(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     def is_valid(self) -> bool:
+        """Проверка действительности промокода."""
         now = datetime.utcnow()
+
         if not self.is_active:
             return False
+
         if self.current_uses >= self.max_uses:
             return False
+
+        if self.valid_from and now < self.valid_from:
+            return False
+
         if self.valid_to and now > self.valid_to:
             return False
+
         return True
 
     def __repr__(self):
@@ -185,3 +190,46 @@ class AuditLog(db.Model):
 
     def __repr__(self):
         return f"<AuditLog {self.action} by {self.user_id}>"
+
+
+class PromoRedemption(db.Model):
+    """История активации промокодов."""
+
+    __tablename__ = "promo_redemptions"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id"),
+        nullable=False
+    )
+
+    promo_id = db.Column(
+        db.Integer,
+        db.ForeignKey("promo_codes.id"),
+        nullable=False
+    )
+
+    redeemed_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow,
+        nullable=False
+    )
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            "user_id",
+            "promo_id",
+            name="uq_user_promo_redemption"
+        ),
+    )
+
+    user = db.relationship("User", backref="promo_redemptions")
+    promo = db.relationship("PromoCode", backref="redemptions")
+
+    def __repr__(self):
+        return (
+            f"<PromoRedemption "
+            f"user={self.user_id} promo={self.promo_id}>"
+        )

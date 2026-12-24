@@ -7,8 +7,20 @@
   <h3>Ингредиенты</h3>
   <p>{{ recipe.ingredients }}</p>
   <p>Время: {{ recipe.cook_time_min or '—' }} мин</p>
+
   {% if current_user.is_authenticated and current_user.has_role('employee', 'admin') %}
   <a class="btn" href="{{ url_for('recipes.edit', recipe_id=recipe.id) }}">Редактировать</a>
+  {% endif %}
+
+  {# Кнопка удаления — только для админа #}
+  {% if current_user.is_authenticated and current_user.has_role('admin') %}
+  <form method="post"
+        action="{{ url_for('admin.delete_recipe', recipe_id=recipe.id) }}"
+        onsubmit="return confirm('Точно удалить рецепт «{{ recipe.title }}»?');"
+        style="display:inline;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    <button class="btn" type="submit" style="background:#c0392b;">Удалить рецепт</button>
+  </form>
   {% endif %}
 </div>
 {% endblock %}
