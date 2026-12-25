@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Создание промокодов{% endblock %}
+{% block content %}
+<h1>Создание промокодов</h1>
+
+<form method="post">
+  {{ form.csrf_token }}
+  <p>
+    {{ form.code.label }}<br>
+    {{ form.code(class="form-control", placeholder="Например: WINTER2026") }}
+    {% for e in form.code.errors %}<span class="error">{{ e }}</span>{% endfor %}
+  </p>
+  <p>
+    {{ form.discount_percent.label }}<br>
+    {{ form.discount_percent(class="form-control", placeholder="Например: 10") }}
+    {% for e in form.discount_percent.errors %}<span class="error">{{ e }}</span>{% endfor %}
+  </p>
+  <p>
+    {{ form.max_uses.label }}<br>
+    {{ form.max_uses(class="form-control") }}
+    {% for e in form.max_uses.errors %}<span class="error">{{ e }}</span>{% endfor %}
+  </p>
+  <button class="btn" type="submit">Создать промокод</button>
+</form>
+
+<h2>Последние промокоды</h2>
+<table>
+  <tr><th>Код</th><th>Скидка</th><th>Использовано</th><th>Активен</th></tr>
+  {% for p in promos %}
+  <tr>
+    <td>{{ p.code }}</td>
+    <td>{{ p.discount_percent }}%</td>
+    <td>{{ p.current_uses }}/{{ p.max_uses }}</td>
+    <td>{{ "да" if p.is_active else "нет" }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

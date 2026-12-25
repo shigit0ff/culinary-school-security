@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Управление курсами{% endblock %}
+{% block content %}
+<h1>Кулинарные курсы</h1>
+
+<h2>Добавить курс</h2>
+<form method="post">
+  {{ form.csrf_token }}
+  <p>{{ form.title.label }}<br>{{ form.title(class="form-control") }}
+     {% for e in form.title.errors %}<span class="error">{{ e }}</span>{% endfor %}</p>
+  <p>{{ form.price.label }}<br>{{ form.price(class="form-control") }}
+     {% for e in form.price.errors %}<span class="error">{{ e }}</span>{% endfor %}</p>
+  <p>{{ form.duration_min.label }}<br>{{ form.duration_min(class="form-control") }}
+     {% for e in form.duration_min.errors %}<span class="error">{{ e }}</span>{% endfor %}</p>
+  <p><label>{{ form.is_active() }} Активен</label></p>
+  <button class="btn" type="submit">Добавить</button>
+</form>
+
+<h2>Список курсов</h2>
+<table>
+  <tr><th>ID</th><th>Название</th><th>Цена</th><th>Длительность</th><th>Активен</th><th></th></tr>
+  {% for c in courses %}
+  <tr>
+    <td>{{ c.id }}</td>
+    <td>{{ c.title }}</td>
+    <td>{{ "%.2f"|format(c.price) }} ₽</td>
+    <td>{{ c.duration_min }} мин</td>
+    <td>{{ "да" if c.is_active else "нет" }}</td>
+    <td>
+      <form method="post" action="{{ url_for('admin.toggle_course', course_id=c.id) }}" style="display:inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-secondary" type="submit">
+          {{ "Деактивировать" if c.is_active else "Активировать" }}
+        </button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

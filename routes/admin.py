@@ -3,10 +3,10 @@ from flask_login import login_required, current_user
 
 from models import (
     db, User, AuditLog, PromoCode, GiftCertificate,
-    Recipe, Booking, PromoRedemption, Certificate
+    Recipe, Booking, PromoRedemption, Certificate, Course
 )
 from security import role_required, log_action
-from forms import AdminUserForm, AdminResetPasswordForm
+from forms import AdminUserForm, AdminResetPasswordForm, CourseForm
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -21,6 +21,7 @@ def dashboard():
         "bookings": Booking.query.count(),
         "promos": PromoCode.query.count(),
         "gifts": GiftCertificate.query.count(),
+        "courses": Course.query.count(),
         "logs": AuditLog.query.count(),
     }
     recent_logs = AuditLog.query.order_by(AuditLog.created_at.desc()).limit(30).all()
@@ -113,7 +114,8 @@ def delete_recipe(recipe_id):
     db.session.commit()
     log_action("delete_recipe", "recipe", recipe_id, {"title": title})
     flash(f"Рецепт «{title}» удалён", "success")
-    return redirect(url_for("recipes.catalog"))   # <-- было "recipes.index"
+    return redirect(url_for("recipes.catalog"))
+
 
 # ==========================================
 # УПРАВЛЕНИЕ ПРОМОКОДАМИ И СЕРТИФИКАТАМИ
@@ -173,6 +175,10 @@ def cancel_user_promo(user_id, redemption_id):
     if promo:
         promo.current_uses = max(0, promo.current_uses - 1)
 
+    # Сбрасываем скидку пользователю, если она была от этого промокода
+    if user.discount_percent and promo and user.discount_percent == promo.discount_percent:
+        user.discount_percent = 0
+
     db.session.delete(redemption)
     db.session.commit()
 
@@ -214,6 +220,14 @@ def cancel_user_gift(user_id, gift_id):
     ).first_or_404()
 
     gift_code = gift.code
+    amount = float(gift.amount or 0)
+
+    # Возвращаем деньги с баланса (если хватает)
+    current_balance = float(user.balance or 0)
+    if current_balance >= amount:
+        user.balance = current_balance - amount
+    else:
+        user.balance = 0
 
     gift.is_activated = False
     gift.activated_by = None
@@ -233,7 +247,8 @@ def cancel_user_gift(user_id, gift_id):
     )
 
     flash(
-        f"Подарочный сертификат {gift_code} отменён.",
+        f"Подарочный сертификат {gift_code} отменён. "
+        f"С баланса списано {amount} ₽.",
         "success"
     )
 
@@ -282,3 +297,41 @@ def cancel_user_certificate(user_id, certificate_id):
     return redirect(
         url_for("admin.user_benefits", user_id=user.id)
     )
+
+
+# ==========================================
+# УПРАВЛЕНИЕ КУЛИНАРНЫМИ КУРСАМИ
+# ==========================================
+
+@admin_bp.route("/courses", methods=["GET", "POST"])
+@login_required
+@role_required("admin")
+def courses():
+    form = CourseForm()
+    if form.validate_on_submit():
+        course = Course(
+            title=form.title.data,
+            price=form.price.data,
+            duration_min=form.duration_min.data or 90,
+            is_active=form.is_active.data,
+        )
+        db.session.add(course)
+        db.session.commit()
+        log_action("create_course", "course", course.id, {"title": course.title})
+        flash("Курс добавлен", "success")
+        return redirect(url_for("admin.courses"))
+
+    all_courses = Course.query.order_by(Course.id).all()
+    return render_template("admin/courses.html", form=form, courses=all_courses)
+
+
+@admin_bp.route("/courses/<int:course_id>/toggle", methods=["POST"])
+@login_required
+@role_required("admin")
+def toggle_course(course_id):
+    course = Course.query.get_or_404(course_id)
+    course.is_active = not course.is_active
+    db.session.commit()
+    log_action("toggle_course", "course", course.id, {"is_active": course.is_active})
+    flash("Статус курса изменён", "info")
+    return redirect(url_for("admin.courses"))

@@ -1,7 +1,6 @@
-
 from datetime import datetime
 
-from flask import Blueprint, render_template, redirect, url_for, flash
+from flask import Blueprint, render_template, redirect, url_for, flash, request
 from flask_login import login_required, current_user
 
 from models import (
@@ -23,7 +22,6 @@ def index():
         .limit(12)
         .all()
     )
-
     return render_template("main/index.html", recipes=recipes)
 
 
@@ -119,6 +117,8 @@ def activate_promo():
         )
 
         promo.current_uses += 1
+        # Сохраняем скидку пользователю
+        current_user.discount_percent = promo.discount_percent
 
         db.session.add(redemption)
         db.session.commit()
@@ -185,6 +185,9 @@ def activate_gift():
         gift.activated_by = current_user.id
         gift.activated_at = datetime.utcnow()
 
+        # Добавляем сумму на баланс пользователя
+        current_user.balance = float(current_user.balance or 0) + float(gift.amount)
+
         db.session.commit()
 
         log_action(
@@ -199,7 +202,8 @@ def activate_gift():
 
         flash(
             f"Поздравляем! Подарочный сертификат "
-            f"на {gift.amount} ₽ успешно активирован!",
+            f"на {gift.amount} ₽ успешно активирован! "
+            f"Баланс: {current_user.balance} ₽",
             "success"
         )
 

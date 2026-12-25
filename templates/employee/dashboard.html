@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Панель сотрудника{% endblock %}
+{% block content %}
+<h1>Панель сотрудника</h1>
+<p>Вы вошли как {{ current_user.full_name }}. Здесь доступны операции сотрудника школы.</p>
+
+<div class="grid">
+  <div class="card"><strong>Выдано сертификатов</strong><br>{{ stats.my_gifts }}</div>
+  <div class="card"><strong>Создано промокодов</strong><br>{{ stats.my_promos }}</div>
+  <div class="card"><strong>Всего бронирований</strong><br>{{ stats.bookings }}</div>
+  <div class="card"><strong>Клиентов</strong><br>{{ stats.clients }}</div>
+  <div class="card"><strong>Активных курсов</strong><br>{{ stats.courses }}</div>
+</div>
+
+<p>
+  <a class="btn" href="{{ url_for('employee.gifts') }}">Выдать сертификат</a>
+  <a class="btn" href="{{ url_for('employee.promos') }}">Создать промокод</a>
+  <a class="btn" href="{{ url_for('employee.book') }}">Бронирование за клиента</a>
+  <a class="btn btn-secondary" href="{{ url_for('employee.recipes') }}">Управление рецептами</a>
+</p>
+{% endblock %}

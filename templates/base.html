@@ -19,7 +19,14 @@
           {% endif %}
           {% if current_user.has_role('admin') %}
             <a href="{{ url_for('admin.dashboard') }}">Админ</a>
+          {% elif current_user.has_role('employee') %}
+            <a href="{{ url_for('employee.dashboard') }}">Панель сотрудника</a>
           {% endif %}
+          <!-- НОВОЕ: баланс и скидка в шапке -->
+          <span class="navbar-balance">
+            💰 {{ "%.2f"|format(current_user.balance or 0) }} ₽
+            {% if current_user.discount_percent %}· −{{ current_user.discount_percent }}%{% endif %}
+          </span>
           <a href="{{ url_for('auth.logout') }}">Выход ({{ current_user.username }})</a>
         {% else %}
           <a href="{{ url_for('auth.login') }}">Вход</a>

@@ -1,4 +1,3 @@
-
 from datetime import datetime
 
 from flask import current_app
@@ -31,6 +30,9 @@ class User(UserMixin, db.Model):
     phone_encrypted = db.Column(db.LargeBinary)
     full_name = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(20), nullable=False, default="client")
+    # --- НОВОЕ: баланс и персональная скидка ---
+    balance = db.Column(db.Numeric(10, 2), default=0)
+    discount_percent = db.Column(db.Integer, default=0)
     is_active = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
@@ -80,18 +82,20 @@ class Recipe(db.Model):
         return f"<Recipe {self.title}>"
 
 
-class Workstation(db.Model):
-    __tablename__ = "workstations"
+# --- НОВОЕ: кулинарный курс ---
+class Course(db.Model):
+    __tablename__ = "courses"
 
     id = db.Column(db.Integer, primary_key=True)
-    station_number = db.Column(db.Integer, unique=True, nullable=False)
-    capacity = db.Column(db.Integer, default=1)
+    title = db.Column(db.String(128), nullable=False)
+    price = db.Column(db.Numeric(10, 2), nullable=False)
+    duration_min = db.Column(db.Integer, default=90)
     is_active = db.Column(db.Boolean, default=True)
 
-    bookings = db.relationship("Booking", backref="station", lazy="dynamic")
+    bookings = db.relationship("Booking", backref="course", lazy="dynamic")
 
     def __repr__(self):
-        return f"<Workstation #{self.station_number}>"
+        return f"<Course {self.title} ({self.price} ₽)>"
 
 
 class Booking(db.Model):
@@ -99,13 +103,16 @@ class Booking(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     client_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
-    station_id = db.Column(db.Integer, db.ForeignKey("workstations.id"), nullable=False)
+    # вместо station_id теперь course_id + цена бронирования
+    course_id = db.Column(db.Integer, db.ForeignKey("courses.id"), nullable=False)
     booking_date = db.Column(db.DateTime, nullable=False, index=True)
+    price = db.Column(db.Numeric(10, 2), default=0)
+    # confirmed / paid / cancelled / completed
     status = db.Column(db.String(20), default="confirmed")
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     def __repr__(self):
-        return f"<Booking {self.id} station={self.station_id}>"
+        return f"<Booking {self.id} course={self.course_id}>"
 
 
 class Certificate(db.Model):
@@ -135,6 +142,8 @@ class PromoCode(db.Model):
     is_active = db.Column(db.Boolean, default=True)
     valid_from = db.Column(db.DateTime, default=datetime.utcnow)
     valid_to = db.Column(db.DateTime)
+    # --- НОВОЕ: кто выдал промокод ---
+    issued_by = db.Column(db.Integer, db.ForeignKey("users.id"))
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     def is_valid(self) -> bool:
@@ -168,6 +177,8 @@ class GiftCertificate(db.Model):
     is_activated = db.Column(db.Boolean, default=False)
     activated_by = db.Column(db.Integer, db.ForeignKey("users.id"))
     activated_at = db.Column(db.DateTime)
+    # --- НОВОЕ: кто выдал сертификат ---
+    issued_by = db.Column(db.Integer, db.ForeignKey("users.id"))
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     def __repr__(self):

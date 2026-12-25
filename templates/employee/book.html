@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Бронирование за клиента{% endblock %}
+{% block content %}
+<h1>Бронирование курса за клиента</h1>
+
+<form method="post">
+  {{ form.csrf_token }}
+  <p>
+    {{ form.user_id.label }}<br>
+    {{ form.user_id(class="form-control") }}
+    {% for e in form.user_id.errors %}<span class="error">{{ e }}</span>{% endfor %}
+  </p>
+  <p>
+    {{ form.course_id.label }}<br>
+    {{ form.course_id(class="form-control") }}
+    {% for e in form.course_id.errors %}<span class="error">{{ e }}</span>{% endfor %}
+  </p>
+  <p>
+    {{ form.booking_date.label }}<br>
+    {{ form.booking_date(class="form-control", min=min_date) }}
+    {% for e in form.booking_date.errors %}<span class="error">{{ e }}</span>{% endfor %}
+  </p>
+  <p><label>{{ form.pay_with_balance() }} Списать стоимость с баланса клиента</label></p>
+  <button class="btn" type="submit">Забронировать</button>
+</form>
+
+<h2>Последние бронирования</h2>
+<table>
+  <tr><th>ID</th><th>Клиент</th><th>Курс</th><th>Дата</th><th>Цена</th><th>Статус</th></tr>
+  {% for b in bookings %}
+  <tr>
+    <td>{{ b.id }}</td>
+    <td>{{ b.client.full_name }}</td>
+    <td>{{ b.course.title }}</td>
+    <td>{{ b.booking_date.strftime('%d.%m.%Y %H:%M') }}</td>
+    <td>{{ "%.2f"|format(b.price or 0) }} ₽</td>
+    <td>{{ b.status }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

@@ -1,4 +1,3 @@
-
 {% extends "base.html" %}
 
 {% block title %}Личный кабинет{% endblock %}
@@ -9,6 +8,14 @@
 
 <p>Роль: <strong>{{ current_user.role }}</strong></p>
 
+<!-- Баланс и скидка -->
+<p>
+  <strong>💰 Баланс:</strong> {{ "%.2f"|format(current_user.balance or 0) }} ₽
+  {% if current_user.discount_percent %}
+    · <strong>Скидка:</strong> {{ current_user.discount_percent }}%
+  {% endif %}
+</p>
+
 
 <h2>Мои бронирования</h2>
 
@@ -16,8 +23,9 @@
 <table>
     <tr>
         <th>ID</th>
-        <th>Стол</th>
+        <th>Курс</th>
         <th>Дата</th>
+        <th>Цена</th>
         <th>Статус</th>
         <th></th>
     </tr>
@@ -25,11 +33,12 @@
     {% for b in bookings %}
     <tr>
         <td>{{ b.id }}</td>
-        <td>№{{ b.station.station_number if b.station else b.station_id }}</td>
+        <td>{{ b.course.title if b.course else "—" }}</td>
         <td>{{ b.booking_date.strftime('%d.%m.%Y %H:%M') }}</td>
+        <td>{{ "%.2f"|format(b.price or 0) }} ₽</td>
         <td>{{ b.status }}</td>
         <td>
-            {% if b.status == 'confirmed' %}
+            {% if b.status in ('confirmed', 'paid') %}
             <form method="post"
                   action="{{ url_for('bookings.cancel', booking_id=b.id) }}"
                   style="display:inline">
@@ -38,7 +47,8 @@
                        name="csrf_token"
                        value="{{ csrf_token() }}">
 
-                <button class="btn btn-secondary" type="submit">
+                <button class="btn btn-secondary" type="submit"
+                        onclick="return confirm('Отменить бронирование?')">
                     Отменить
                 </button>
             </form>
@@ -51,7 +61,7 @@
 {% else %}
 <p>
     Нет бронирований.
-    <a href="{{ url_for('bookings.create') }}">Забронировать</a>
+    <a href="{{ url_for('bookings.create') }}">Забронировать курс</a>
 </p>
 {% endif %}
 

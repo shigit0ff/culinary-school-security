@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Рецепты{% endblock %}
+{% block content %}
+<h1>Управление рецептами</h1>
+<p><a class="btn" href="{{ url_for('employee.recipe_form') }}">+ Добавить рецепт</a></p>
+<table>
+  <tr><th>ID</th><th>Название</th><th>Время</th><th>Опубликован</th><th></th></tr>
+  {% for r in recipes %}
+  <tr>
+    <td>{{ r.id }}</td>
+    <td>{{ r.title }}</td>
+    <td>{{ r.cook_time_min or "—" }} мин</td>
+    <td>{{ "да" if r.is_published else "нет" }}</td>
+    <td><a class="btn btn-secondary" href="{{ url_for('employee.recipe_form', recipe_id=r.id) }}">Редактировать</a></td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

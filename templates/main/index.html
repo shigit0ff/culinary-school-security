@@ -2,7 +2,7 @@
 {% block title %}Главная — Кулинарная школа{% endblock %}
 {% block content %}
 <h1>Добро пожаловать в Кулинарную школу</h1>
-<p>Рецепты, бронирование рабочих мест, сертификаты и промокоды — в одной защищённой системе.</p>
+<p>Рецепты, бронирование кулинарных курсов, сертификаты и промокоды — в одной защищённой системе.</p>
 
 {% if not current_user.is_authenticated %}
   <p style="margin:16px 0">
@@ -11,7 +11,7 @@
   </p>
 {% else %}
   <p style="margin:16px 0">
-    <a class="btn" href="{{ url_for('bookings.create') }}">Забронировать стол</a>
+    <a class="btn" href="{{ url_for('bookings.create') }}">Забронировать курс</a>
     <a class="btn btn-secondary" href="{{ url_for('main.cabinet') }}">Личный кабинет</a>
   </p>
 {% endif %}

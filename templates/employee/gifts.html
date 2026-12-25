@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Выдача сертификатов{% endblock %}
+{% block content %}
+<h1>Выдача подарочных сертификатов</h1>
+
+<form method="post">
+  {{ form.csrf_token }}
+  <p>
+    {{ form.amount.label }}<br>
+    {{ form.amount(class="form-control", placeholder="Например: 3000") }}
+    {% for e in form.amount.errors %}<span class="error">{{ e }}</span>{% endfor %}
+  </p>
+  <button class="btn" type="submit">Выдать сертификат</button>
+</form>
+
+<h2>Последние сертификаты</h2>
+<table>
+  <tr><th>Код</th><th>Номинал</th><th>Выдал</th><th>Статус</th></tr>
+  {% for c in certificates %}
+  <tr>
+    <td>{{ c.code }}</td>
+    <td>{{ "%.2f"|format(c.amount) }} ₽</td>
+    <td>{{ c.issued_by or "—" }}</td>
+    <td>{{ "Активирован" if c.is_activated else "Не активирован" }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

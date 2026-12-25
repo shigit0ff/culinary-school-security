@@ -1,16 +1,32 @@
 {% extends "base.html" %}
-{% block title %}Бронирование{% endblock %}
+{% block title %}Бронирование курса{% endblock %}
 {% block content %}
-<div class="card" style="max-width:480px">
-  <h1>Бронирование рабочего места</h1>
-  <form method="post">
-    {{ form.hidden_tag() }}
-    <div class="form-group">{{ form.station_id.label }}{{ form.station_id() }}</div>
-    <div class="form-group">
-      {{ form.booking_date.label }}
-      {{ form.booking_date(min=min_date) }}
-    </div>
-    <button class="btn" type="submit">Забронировать</button>
-  </form>
-</div>
+<h1>Бронирование кулинарного курса</h1>
+<form method="post">
+  {{ form.csrf_token }}
+
+  <p>
+    {{ form.course_id.label }}<br>
+    {{ form.course_id(class="form-control") }}
+    {% for e in form.course_id.errors %}<span class="error">{{ e }}</span>{% endfor %}
+  </p>
+
+  <p>
+    {{ form.booking_date.label }}<br>
+    {{ form.booking_date(class="form-control", min=min_date) }}
+    {% for e in form.booking_date.errors %}<span class="error">{{ e }}</span>{% endfor %}
+  </p>
+
+  <p>
+    <label>
+      {{ form.pay_with_balance() }}
+      Оплатить с баланса (на балансе: {{ "%.2f"|format(current_user.balance or 0) }} ₽)
+    </label>
+    {% if current_user.discount_percent %}
+      <br><small>Ваша скидка {{ current_user.discount_percent }}% применена автоматически.</small>
+    {% endif %}
+  </p>
+
+  <button class="btn" type="submit">Забронировать</button>
+</form>
 {% endblock %}

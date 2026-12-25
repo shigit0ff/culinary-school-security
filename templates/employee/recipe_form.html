@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ "Редактирование" if recipe else "Новый рецепт" }}{% endblock %}
+{% block content %}
+<h1>{{ "Редактирование рецепта" if recipe else "Новый рецепт" }}</h1>
+<form method="post">
+  {{ form.csrf_token }}
+  <p>{{ form.title.label }}<br>{{ form.title(class="form-control") }}
+     {% for e in form.title.errors %}<span class="error">{{ e }}</span>{% endfor %}</p>
+  <p>{{ form.description.label }}<br>{{ form.description(class="form-control", rows=5) }}</p>
+  <p>{{ form.ingredients.label }}<br>{{ form.ingredients(class="form-control", rows=5) }}</p>
+  <p>{{ form.cook_time_min.label }}<br>{{ form.cook_time_min(class="form-control") }}
+     {% for e in form.cook_time_min.errors %}<span class="error">{{ e }}</span>{% endfor %}</p>
+  <button class="btn" type="submit">Сохранить</button>
+  <a class="btn btn-secondary" href="{{ url_for('employee.recipes') }}">Назад</a>
+</form>
+{% endblock %}

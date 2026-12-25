@@ -8,10 +8,12 @@
   <div class="card"><strong>Бронирования</strong><br>{{ stats.bookings }}</div>
   <div class="card"><strong>Промокоды</strong><br>{{ stats.promos }}</div>
   <div class="card"><strong>Подарочные</strong><br>{{ stats.gifts }}</div>
+  <div class="card"><strong>Курсы</strong><br>{{ stats.courses }}</div>
   <div class="card"><strong>Записи аудита</strong><br>{{ stats.logs }}</div>
 </div>
 <p>
   <a class="btn" href="{{ url_for('admin.users') }}">Пользователи</a>
+  <a class="btn" href="{{ url_for('admin.courses') }}">Курсы</a>
   <a class="btn btn-secondary" href="{{ url_for('admin.logs') }}">Журнал аудита</a>
 </p>
 <h2>Последние события</h2>

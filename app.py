@@ -14,6 +14,7 @@ from routes.main import main_bp
 from routes.recipes import recipes_bp
 from routes.bookings import bookings_bp
 from routes.admin import admin_bp
+from routes.employee import employee_bp  # НОВОЕ
 
 
 def create_app(config_class=Config):
@@ -40,6 +41,7 @@ def create_app(config_class=Config):
     app.register_blueprint(recipes_bp)
     app.register_blueprint(bookings_bp)
     app.register_blueprint(admin_bp)
+    app.register_blueprint(employee_bp)  # НОВОЕ
 
     # --- Обработчики ошибок ---
     @app.errorhandler(403)

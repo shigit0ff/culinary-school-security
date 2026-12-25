@@ -1,4 +1,3 @@
-
 from datetime import datetime
 
 from flask_wtf import FlaskForm
@@ -12,9 +11,12 @@ from wtforms.validators import (
 )
 
 
+# --- ИЗМЕНЕНО: не пропускает строки без букв ("---", "   "),
+#     первая буква обязательна ---
 ONLY_LETTERS = Regexp(
-    r"^[A-Za-zА-Яа-яЁё\s\-]+$",
-    message="Допускаются только буквы, пробел и дефис."
+    r"^(?=.*[A-Za-zА-Яа-яЁё])[A-Za-zА-Яа-яЁё][A-Za-zА-Яа-яЁё\s\-]*$",
+    message="Допускаются только буквы, пробел и дефис; "
+            "должна быть хотя бы одна буква (например: Иванов Иван)."
 )
 
 
@@ -36,13 +38,15 @@ class RegisterForm(FlaskForm):
         "ФИО",
         validators=[DataRequired(), Length(2, 255), ONLY_LETTERS]
     )
+    # --- ИЗМЕНЕНО: подсказка с конкретными символами ---
     phone = StringField(
         "Телефон",
         validators=[
             Optional(),
             Regexp(
-                r"^\+?[0-9\s\-\(\)]{7,20}$",
-                message="Телефон: 7–20 символов."
+                r"^\+?[0-9][0-9\s\-\(\)]{6,19}$",
+                message="Формат: +7 999 123-45-67. "
+                        "Допускаются цифры, пробел, +, - и круглые скобки."
             )
         ]
     )
@@ -69,9 +73,10 @@ class RecipeForm(FlaskForm):
     )
 
 
+# --- ИЗМЕНЕНО: бронирование курса вместо рабочего места ---
 class BookingForm(FlaskForm):
-    station_id = SelectField(
-        "Рабочее место",
+    course_id = SelectField(
+        "Кулинарный курс",
         coerce=int,
         validators=[DataRequired()]
     )
@@ -80,12 +85,63 @@ class BookingForm(FlaskForm):
         format="%Y-%m-%dT%H:%M",
         validators=[DataRequired()]
     )
+    pay_with_balance = BooleanField("Оплатить с баланса")
 
     def validate_booking_date(self, field):
         if field.data < datetime.now():
             raise ValidationError(
                 "Нельзя бронировать на прошедшую дату и время!"
             )
+
+
+# --- НОВОЕ: сотрудник бронирует курс за клиента ---
+class EmployeeBookingForm(BookingForm):
+    user_id = SelectField("Клиент", coerce=int, validators=[DataRequired()])
+
+
+# --- НОВОЕ: выдача подарочного сертификата ---
+class IssueGiftForm(FlaskForm):
+    amount = IntegerField(
+        "Номинал, ₽",
+        validators=[DataRequired(), NumberRange(100, 100000,
+                    message="Номинал от 100 до 100000 ₽")]
+    )
+
+
+# --- НОВОЕ: создание промокода ---
+class IssuePromoForm(FlaskForm):
+    code = StringField(
+        "Код (пусто — сгенерировать автоматически)",
+        validators=[Optional(), Length(4, 32)]
+    )
+    discount_percent = IntegerField(
+        "Скидка, %",
+        validators=[DataRequired(), NumberRange(1, 90,
+                    message="Скидка от 1 до 90%")]
+    )
+    max_uses = IntegerField(
+        "Максимум использований",
+        validators=[DataRequired(), NumberRange(1, 10000)],
+        default=1
+    )
+
+
+# --- НОВОЕ: управление курсами (админ) ---
+class CourseForm(FlaskForm):
+    title = StringField(
+        "Название курса",
+        validators=[DataRequired(), Length(2, 128)]
+    )
+    price = IntegerField(
+        "Цена, ₽",
+        validators=[DataRequired(), NumberRange(1, 1000000)]
+    )
+    duration_min = IntegerField(
+        "Длительность, мин",
+        validators=[Optional(), NumberRange(15, 1000)],
+        default=90
+    )
+    is_active = BooleanField("Активен", default=True)
 
 
 class PromoActivateForm(FlaskForm):
